@@ -1,0 +1,126 @@
+openapi: 3.0.0
+info:
+  title: B2B Customers API
+  version: 1.0.0
+  description: API para la gestión de clientes del sistema B2B.
+servers:
+  - url: http://localhost:3001
+    description: Servidor Local
+
+components:
+  securitySchemes:
+    ServiceToken:
+      type: http
+      scheme: bearer
+      description: Token interno (SERVICE_TOKEN) para llamadas entre microservicios.
+
+paths:
+  /health:
+    get:
+      summary: Health check de la API
+      responses:
+        '200':
+          description: API funcionando correctamente
+
+  /customers:
+    get:
+      summary: Lista clientes con paginación y búsqueda
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+          description: Buscar por nombre
+        - in: query
+          name: cursor
+          schema:
+            type: integer
+          description: ID del último registro de la página anterior
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Lista de clientes obtenida con éxito
+    post:
+      summary: Crea un nuevo cliente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                phone:
+                  type: string
+      responses:
+        '201':
+          description: Cliente creado
+        '400':
+          description: Error de validación (Zod)
+        '409':
+          description: Email ya existe
+
+  /customers/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    get:
+      summary: Obtiene los detalles de un cliente
+      responses:
+        '200':
+          description: Datos del cliente
+        '404':
+          description: Cliente no encontrado
+    put:
+      summary: Actualiza un cliente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                phone:
+                  type: string
+      responses:
+        '200':
+          description: Cliente actualizado
+    delete:
+      summary: Elimina un cliente
+      responses:
+        '200':
+          description: Cliente eliminado
+        '400':
+          description: No se puede eliminar por integridad referencial
+
+  /internal/customers/{id}:
+    get:
+      summary: Verificación interna de cliente (Uso exclusivo del Orquestador)
+      security:
+        - ServiceToken: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Cliente verificado y válido
+        '401':
+          description: Token inválido

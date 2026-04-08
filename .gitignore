@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+
+# Local Environment Variables
+.env
+
+# Docker
+.docker/
+
+# OS Files
+.DS_Store
+Thumbs.db

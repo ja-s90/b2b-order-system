@@ -1,0 +1,23 @@
+service: b2b-orchestrator
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  region: us-east-1
+  environment:
+    CUSTOMERS_API_URL: ${env:CUSTOMERS_API_URL, 'http://localhost:3001'}
+    ORDERS_API_URL: ${env:ORDERS_API_URL, 'http://localhost:3002'}
+    SERVICE_TOKEN: ${env:SERVICE_TOKEN, 'my_super_secret_internal_token'}
+
+plugins:
+  - serverless-offline
+
+functions:
+  orchestrator:
+    handler: handler.api
+    events:
+      - httpApi:
+          path: /orchestrator/create-and-confirm-order
+          method: post
+
+useDotenv: true

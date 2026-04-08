@@ -1,0 +1,42 @@
+services:
+  # 1. The Database Service
+  db:
+    image: mysql:8.0
+    container_name: b2b_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: b2b_orders
+      MYSQL_USER: b2b_user
+      MYSQL_PASSWORD: b2b_password
+    ports:
+      - "3306:3306"
+    volumes:
+      # This maps your local /db folder to the container
+      - ./db:/docker-entrypoint-initdb.d
+
+  # 2. The Customers API Service
+  customers-api:
+    build: 
+      context: ./customers-api
+    container_name: customers_api
+    restart: always
+    ports:
+      - "3001:3001" 
+    env_file:
+      - ./customers-api/.env
+    depends_on:
+      - db 
+
+# 3. The Orders API Service
+  orders-api:
+    build: 
+      context: ./orders-api
+    container_name: orders_api
+    restart: always
+    ports:
+      - "3002:3002" 
+    env_file:
+      - ./orders-api/.env
+    depends_on:
+      - db

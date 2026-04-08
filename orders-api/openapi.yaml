@@ -1,0 +1,197 @@
+openapi: 3.0.0
+info:
+  title: B2B Orders API
+  version: 1.0.0
+  description: API para la gestión de productos, inventario y pedidos transaccionales.
+servers:
+  - url: http://localhost:3002
+    description: Servidor Local
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token JWT para operadores o SERVICE_TOKEN para uso interno.
+
+security:
+  - BearerAuth: []
+
+paths:
+  /login:
+    post:
+      summary: Genera un token JWT de prueba para operadores
+      security: [] # Esta ruta no requiere autenticación
+      responses:
+        '200':
+          description: Token generado exitosamente
+
+  /health:
+    get:
+      summary: Health check de la API
+      security: []
+      responses:
+        '200':
+          description: API funcionando
+
+  /products:
+    get:
+      summary: Lista productos (paginación por cursor)
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: cursor
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Lista de productos
+    post:
+      summary: Crea un producto nuevo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sku, name, price_cents, stock]
+              properties:
+                sku:
+                  type: string
+                name:
+                  type: string
+                price_cents:
+                  type: integer
+                stock:
+                  type: integer
+      responses:
+        '201':
+          description: Producto creado
+
+  /products/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    get:
+      summary: Detalles de un producto
+      responses:
+        '200':
+          description: Datos del producto
+    patch:
+      summary: Actualiza precio o stock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                price_cents:
+                  type: integer
+                stock:
+                  type: integer
+      responses:
+        '200':
+          description: Producto actualizado
+
+  /orders:
+    get:
+      summary: Búsqueda y paginación de pedidos
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [CREATED, CONFIRMED, CANCELED]
+        - in: query
+          name: cursor
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Lista de pedidos
+    post:
+      summary: Crea un pedido (Reserva de stock)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customer_id, items]
+              properties:
+                customer_id:
+                  type: integer
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      product_id:
+                        type: integer
+                      qty:
+                        type: integer
+      responses:
+        '201':
+          description: Pedido creado en estado CREATED
+        '400':
+          description: Error de inventario o validación
+
+  /orders/{id}/confirm:
+    post:
+      summary: Confirma un pedido (Idempotente)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+        - in: header
+          name: X-Idempotency-Key
+          required: true
+          schema:
+            type: string
+          description: Clave única para evitar procesamiento duplicado
+      responses:
+        '200':
+          description: Pedido confirmado exitosamente
+
+  /orders/{id}/cancel:
+    post:
+      summary: Cancela un pedido y restaura el stock
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: Pedido cancelado
+        '400':
+          description: Regla de los 10 minutos violada o estado inválido
